@@ -22,6 +22,7 @@ import { Input } from "@workspace/ui/components/input";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/contexts/auth-context";
+import Link from "next/link";
 
 export function LoginForm({
     className,
@@ -145,6 +146,13 @@ export function LoginForm({
                                         </div>
                                     </Field>
 
+                                    <p className="mt-6 text-center text-sm text-muted-foreground">
+                                        Don't have an account?{" "}
+                                        <Link href="/signup"  className="font-medium text-foreground underline underline-offset-4">
+                                            Sign up
+                                        </Link>
+                                    </p>
+                                    
                                 </FieldGroup>
                             </form>
                         </div>

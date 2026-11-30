@@ -1,4 +1,8 @@
-import type { UserRole, ClientAccessSession, ClientAccessKey } from "@prisma/client";
+import type { UserRole } from "@prisma/client";
+
+import type {
+    ApplicationCredentialScope,
+} from "../permissions/application-credential.permissions";
 
 export interface AuthUser {
     id: string;
@@ -12,11 +16,7 @@ export interface AuthUser {
     deletedAt: Date | null;
 }
 
-export type ApplicationCredentialScope =
-    | "content.read"
-    | "content.write"
-    | "assets.read"
-    | "assets.write";
+export type { ApplicationCredentialScope };
 
 export interface AuthenticatedApplicationCredential {
     id: string;
@@ -28,9 +28,6 @@ export interface AuthenticatedApplicationCredential {
 declare module "hono" {
     interface ContextVariableMap {
         user: AuthUser;
-        clientAccessSession: ClientAccessSession & {
-            accessKey: ClientAccessKey;
-        };
         applicationCredential: AuthenticatedApplicationCredential;
     }
 }

@@ -1,5 +1,4 @@
-
-import { AssetStatus } from "@prisma/client";
+import { AssetStatus, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "../../lib/prisma";
 
@@ -16,9 +15,12 @@ export class AssetNotFoundError extends Error {
     }
 }
 
-export async function getAsset(input: GetAssetInput) {
+export async function getAsset(
+    input: GetAssetInput,
+    db: PrismaClient = prisma,
+) {
     // Confirm the application is active.
-    const application = await prisma.application.findFirst({
+    const application = await db.application.findFirst({
         where: {
             id: input.applicationId,
             status: "ACTIVE",
@@ -32,7 +34,7 @@ export async function getAsset(input: GetAssetInput) {
     }
 
     // Confirm the environment belongs to this application.
-    const environment = await prisma.applicationEnvironment.findFirst({
+    const environment = await db.applicationEnvironment.findFirst({
         where: {
             id: input.environmentId,
             applicationId: input.applicationId,
@@ -47,7 +49,7 @@ export async function getAsset(input: GetAssetInput) {
     }
 
     // Return only READY Assets belonging to this environment.
-    const asset = await prisma.asset.findFirst({
+    const asset = await db.asset.findFirst({
         where: {
             id: input.assetId,
             environmentId: input.environmentId,

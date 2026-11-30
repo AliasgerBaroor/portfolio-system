@@ -5,6 +5,9 @@ import { Prisma } from "@prisma/client";
 import { applicationCredentialMiddleware } from "../../../middleware/application-credential.middleware";
 import { requireApplicationCredentialScope } from "../../../middleware/require-application-credential-scope.middleware";
 import { requireApplicationEnvironment } from "../../../middleware/require-application-environment.middleware";
+import {
+    APPLICATION_CREDENTIAL_SCOPES,
+} from "../../../permissions/application-credential.permissions";
 
 import {
     archiveContentEntry,
@@ -17,7 +20,7 @@ archive.post(
     "/applications/:applicationId/environments/:environmentId/content-models/:modelId/entries/:entryId/archive",
     applicationCredentialMiddleware,
     requireApplicationEnvironment(),
-    requireApplicationCredentialScope("content.write"),
+    requireApplicationCredentialScope(APPLICATION_CREDENTIAL_SCOPES.CONTENT_ENTRIES_WRITE),
     async (c) => {
         const {
             applicationId,

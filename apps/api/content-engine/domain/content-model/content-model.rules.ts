@@ -7,6 +7,7 @@ type ContentFieldInput = CreateContentModelInput["fields"][number];
 export function validateContentFieldHierarchy(
     fields: ContentFieldInput[],
     path = "fields",
+    insideArray = false,
 ): void {
     const siblingKeys = new Set<string>();
 
@@ -30,6 +31,15 @@ export function validateContentFieldHierarchy(
         ) {
             throw new Error(
                 `Field "${field.key}" cannot contain child fields.`,
+            );
+        }
+
+        if (
+            (insideArray || field.type === ContentFieldType.ARRAY) &&
+            field.isUnique
+        ) {
+            throw new Error(
+                `Unique field "${field.key}" cannot be defined inside ARRAY structures.`,
             );
         }
 
@@ -61,6 +71,7 @@ export function validateContentFieldHierarchy(
             validateContentFieldHierarchy(
                 field.children,
                 `${fieldPath}.children`,
+                insideArray || field.type === ContentFieldType.ARRAY,
             );
         }
     }

@@ -5,6 +5,7 @@ import {
     WorkspaceStatus,
 } from "@prisma/client";
 
+import type { PrismaClient } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 
 export class ApplicationPermissionError extends Error {
@@ -36,8 +37,9 @@ export async function requireApplicationPermission(
     userId: string,
     applicationId: string,
     requiredPermission: string,
+    db: PrismaClient = prisma,
 ) {
-    const application = await prisma.application.findFirst({
+    const application = await db.application.findFirst({
         where: {
             id: applicationId,
             status: ApplicationStatus.ACTIVE,
@@ -80,13 +82,11 @@ export async function requireApplicationPermission(
         );
     }
 
-    // Workspace owners have full workspace permissions.
     if (application.workspace.ownerId === userId) {
         return application;
     }
 
-    const membership =
-        application.workspace.members[0];
+    const membership = application.workspace.members[0];
 
     if (!membership) {
         throw new ApplicationPermissionError(

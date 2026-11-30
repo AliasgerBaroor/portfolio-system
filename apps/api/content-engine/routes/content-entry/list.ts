@@ -21,13 +21,17 @@ import {
     ListContentEntriesSchema,
 } from "../../validators/content-entry/list-content-entries.validator";
 
+import {
+    APPLICATION_CREDENTIAL_SCOPES,
+} from "../../../permissions/application-credential.permissions";
+
 const list = new Hono();
 
 list.get(
     "/applications/:applicationId/environments/:environmentId/content-models/:modelId/entries",
     applicationCredentialMiddleware,
     requireApplicationEnvironment(),
-    requireApplicationCredentialScope("content.read"),
+    requireApplicationCredentialScope(APPLICATION_CREDENTIAL_SCOPES.CONTENT_ENTRIES_READ),
     async (c) => {
         const { applicationId, environmentId, modelId } = c.req.param();
 

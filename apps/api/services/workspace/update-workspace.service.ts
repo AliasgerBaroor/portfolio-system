@@ -5,7 +5,7 @@ import {
 } from "@prisma/client";
 
 import { prisma } from "../../lib/prisma";
-import { WORKSPACE_PERMISSIONS } from "../../constants/workspace-permissions";
+import { WORKSPACE_PERMISSIONS } from "../../permissions";
 import { requireWorkspacePermission } from "../authorization/workspace-permission.service";
 
 interface UpdateWorkspaceInput {
@@ -41,7 +41,6 @@ async function getUniqueWorkspaceSlug(
             where: {
                 slug,
                 id: { not: workspaceId },
-                deletedAt: null,
             },
             select: { id: true },
         });
@@ -109,9 +108,21 @@ export async function updateWorkspace(
         data.description = input.description;
     }
 
-    return prisma.workspace.update({
-        where: { id: workspaceId },
+    const result = await prisma.workspace.updateMany({
+        where: {
+            id: workspaceId,
+            status: WorkspaceStatus.ACTIVE,
+            deletedAt: null,
+        },
         data,
+    });
+
+    if (result.count !== 1) {
+        return null;
+    }
+
+    return prisma.workspace.findUnique({
+        where: { id: workspaceId },
         select: {
             id: true,
             name: true,

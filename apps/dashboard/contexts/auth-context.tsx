@@ -105,10 +105,12 @@ export function AuthProvider({
                 const me = await authService.me();
                 setUser(me.user);
             } catch (error) {
-                console.error(
-                    "[Auth] Session restoration failed:",
-                    error
-                );
+                if (!axios.isAxiosError(error) || error.response?.status !== 401) {
+                    console.error(
+                        "[Auth] Session restoration failed:",
+                        error
+                    );
+                }
 
                 clearAccessToken();
                 setUser(null);

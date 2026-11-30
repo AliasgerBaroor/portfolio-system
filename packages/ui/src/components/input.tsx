@@ -58,7 +58,7 @@ function Input({
           "caret-[var(--foreground)]",
           "outline-none",
           "placeholder:text-foreground",
-
+          
           // Autofill
           "[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white]",
           "[&:-webkit-autofill]:[-webkit-text-fill-color:var(--foreground)]",

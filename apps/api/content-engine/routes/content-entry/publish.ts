@@ -12,13 +12,17 @@ import {
     ContentEntryPublishError,
 } from "../../services/content-entry/publish-content-entry.service";
 
+import {
+    APPLICATION_CREDENTIAL_SCOPES,
+} from "../../../permissions/application-credential.permissions";
+
 const publish = new Hono();
 
 publish.post(
     "/applications/:applicationId/environments/:environmentId/content-models/:modelId/entries/:entryId/publish",
     applicationCredentialMiddleware,
     requireApplicationEnvironment(),
-    requireApplicationCredentialScope("content.write"),
+    requireApplicationCredentialScope(APPLICATION_CREDENTIAL_SCOPES.CONTENT_ENTRIES_PUBLISH),
     async (c) => {
         const {
             applicationId,

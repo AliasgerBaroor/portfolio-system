@@ -13,13 +13,17 @@ import {
 
 import { CreateContentEntrySchema } from "../../validators/content-entry/create-content-entry.validator";
 
+import {
+    APPLICATION_CREDENTIAL_SCOPES,
+} from "../../../permissions/application-credential.permissions";
+
 const create = new Hono();
 
 create.post(
     "/applications/:applicationId/environments/:environmentId/content-models/:modelId/entries",
     applicationCredentialMiddleware,
     requireApplicationEnvironment(),
-    requireApplicationCredentialScope("content.write"),
+    requireApplicationCredentialScope(APPLICATION_CREDENTIAL_SCOPES.CONTENT_ENTRIES_WRITE),
     async (c) => {
         const { applicationId, environmentId, modelId } = c.req.param();
 

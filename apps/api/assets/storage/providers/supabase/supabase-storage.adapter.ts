@@ -3,6 +3,8 @@ import { Buffer } from "node:buffer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
+    StorageListInput,
+    StorageListedObject,
     StorageObjectInput,
     StorageProvider,
     StorageSignedUrlInput,
@@ -69,6 +71,9 @@ export class SupabaseStorageAdapter implements StorageProvider {
             .createSignedUrl(
                 input.storageKey,
                 input.expiresInSeconds,
+                input.downloadFilename
+                    ? { download: input.downloadFilename }
+                    : { download: true },
             );
 
         if (error) {
@@ -76,5 +81,44 @@ export class SupabaseStorageAdapter implements StorageProvider {
         }
 
         return data.signedUrl;
+    }
+    
+
+    async list(
+        input: StorageListInput,
+    ): Promise<StorageListedObject[]> {
+        if (
+            !Number.isInteger(input.limit) ||
+            input.limit <= 0 ||
+            !Number.isInteger(input.offset) ||
+            input.offset < 0
+        ) {
+            throw new Error("Invalid storage listing pagination.");
+        }
+
+        const { data, error } = await this.client.storage
+            .from(this.bucket)
+            .list(input.prefix, {
+                limit: input.limit,
+                offset: input.offset,
+                sortBy: {
+                    column: "name",
+                    order: "asc",
+                },
+            });
+
+        if (error) {
+            throw error;
+        }
+
+        return data.map((item) => ({
+            storageKey: input.prefix
+                ? `${input.prefix}/${item.name}`
+                : item.name,
+            createdAt: item.created_at
+                ? new Date(item.created_at)
+                : null,
+            isFolder: item.id === null,
+        }));
     }
 }

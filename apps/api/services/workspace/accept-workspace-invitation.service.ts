@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
     InvitationStatus,
     MembershipStatus,
+    Prisma,
     WorkspaceStatus,
 } from "@prisma/client";
 
@@ -68,6 +69,9 @@ export async function acceptWorkspaceInvitation(
             where: {
                 id: invitation.id,
                 status: InvitationStatus.PENDING,
+                expiresAt: {
+                    lte: now,
+                },
             },
             data: {
                 status: InvitationStatus.EXPIRED,
@@ -97,73 +101,124 @@ export async function acceptWorkspaceInvitation(
         );
     }
 
-    return prisma.$transaction(async (tx) => {
-        // Prevent duplicate membership creation.
-        const existingMembership = await tx.workspaceMember.findUnique({
-            where: {
-                workspaceId_userId: {
-                    workspaceId: invitation.workspaceId,
-                    userId,
+    try {
+        return await prisma.$transaction(
+        async (tx) => {
+            // Recheck workspace state inside the transaction.
+            const workspace = await tx.workspace.findFirst({
+                where: {
+                    id: invitation.workspaceId,
+                    status: WorkspaceStatus.ACTIVE,
+                    deletedAt: null,
                 },
-            },
-            select: {
-                id: true,
-                status: true,
-            },
-        });
+                select: { id: true },
+            });
 
-        if (existingMembership) {
-            throw new InvitationAcceptanceError(
-                "You already have a membership in this workspace.",
-                409,
-            );
-        }
+            if (!workspace) {
+                throw new InvitationAcceptanceError(
+                    "This workspace is no longer active.",
+                    409,
+                );
+            }
 
-        // Claim the invitation atomically. Only one request can accept it.
-        const claimedInvitation = await tx.workspaceInvitation.updateMany({
-            where: {
-                id: invitation.id,
-                tokenHash,
-                status: InvitationStatus.PENDING,
-                expiresAt: { gt: now },
-            },
-            data: {
-                status: InvitationStatus.ACCEPTED,
-                acceptedAt: now,
-            },
-        });
+            // Verify the invitation role still belongs to this workspace
+            // and is not the Owner role.
+            const role = await tx.workspaceRole.findFirst({
+                where: {
+                    id: invitation.roleId,
+                    workspaceId: invitation.workspaceId,
+                },
+                select: { key: true },
+            });
 
-        if (claimedInvitation.count !== 1) {
-            throw new InvitationAcceptanceError(
-                "This invitation has already been used or has expired.",
-                409,
-            );
-        }
+            if (!role || role.key === "owner") {
+                throw new InvitationAcceptanceError(
+                    "This invitation has an invalid workspace role.",
+                    409,
+                );
+            }
 
-        const membership = await tx.workspaceMember.create({
-            data: {
-                workspaceId: invitation.workspaceId,
-                userId,
-                roleId: invitation.roleId,
-                status: MembershipStatus.ACTIVE,
-                joinedAt: now,
-            },
-            select: {
-                id: true,
-                workspaceId: true,
-                userId: true,
-                status: true,
-                joinedAt: true,
-                role: {
-                    select: {
-                        id: true,
-                        name: true,
-                        key: true,
+            const existingMembership = await tx.workspaceMember.findUnique({
+                where: {
+                    workspaceId_userId: {
+                        workspaceId: invitation.workspaceId,
+                        userId,
                     },
                 },
-            },
-        });
+                select: { id: true },
+            });
 
-        return membership;
-    });
+            if (existingMembership) {
+                throw new InvitationAcceptanceError(
+                    "You already have a membership in this workspace.",
+                    409,
+                );
+            }
+
+                const acceptanceTime = new Date();
+
+                const claimedInvitation = await tx.workspaceInvitation.updateMany({
+                    where: {
+                        id: invitation.id,
+                        tokenHash,
+                        status: InvitationStatus.PENDING,
+                        expiresAt: { gt: acceptanceTime },
+                    },
+                    data: {
+                        status: InvitationStatus.ACCEPTED,
+                        acceptedAt: acceptanceTime,
+                    },
+                });
+
+            if (claimedInvitation.count !== 1) {
+                throw new InvitationAcceptanceError(
+                    "This invitation has already been used or has expired.",
+                    409,
+                );
+            }
+
+            return tx.workspaceMember.create({
+                data: {
+                    workspaceId: invitation.workspaceId,
+                    userId,
+                    roleId: invitation.roleId,
+                    status: MembershipStatus.ACTIVE,
+                    joinedAt: acceptanceTime,
+                },
+                select: {
+                    id: true,
+                    workspaceId: true,
+                    userId: true,
+                    status: true,
+                    joinedAt: true,
+                    role: {
+                        select: {
+                            id: true,
+                            name: true,
+                            key: true,
+                        },
+                    },
+                },
+            });
+        },
+        {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        },
+    );
+    } catch (error) {
+        if (error instanceof InvitationAcceptanceError) {
+            throw error;
+        }
+
+        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+            if (error.code === "P2034" || error.code === "P2002") {
+                throw new InvitationAcceptanceError(
+                    "This invitation could not be accepted because it has already been used or a membership already exists.",
+                    409,
+                );
+            }
+        }
+
+        throw error;
+    }
 }

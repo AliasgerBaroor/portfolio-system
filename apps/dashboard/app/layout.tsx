@@ -3,9 +3,6 @@ import "@workspace/ui/globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@workspace/ui/lib/utils";
 import { AuthProvider } from "@/contexts/auth-context";
-import { PortfolioProvider } from "@/contexts/portfolio-context";
-import { ClientAccessKeyProvider } from "@/contexts/client-access-key-context";
-import { ClientProvider } from "@/contexts/client-context";
 
 const switzer = localFont({
   src: [
@@ -128,15 +125,9 @@ export default function RootLayout({
     >
       <body>
         <AuthProvider>
-          <PortfolioProvider>
-            <ClientProvider>
-              <ClientAccessKeyProvider>
                 <ThemeProvider>
                   {children}
                 </ThemeProvider>
-              </ClientAccessKeyProvider>
-            </ClientProvider>
-          </PortfolioProvider>
         </AuthProvider>
       </body>
     </html>

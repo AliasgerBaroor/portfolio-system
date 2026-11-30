@@ -12,10 +12,6 @@ async function startServer() {
 
     console.log("[DB DEBUG] Prisma connected successfully");
 
-    const result = await prisma.portfolio.findFirst();
-
-    console.log("[DB DEBUG] Portfolio query test:", result);
-
     serve({
       fetch: app.fetch,
       port: 8000,

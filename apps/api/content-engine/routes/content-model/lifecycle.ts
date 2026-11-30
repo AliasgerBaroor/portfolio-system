@@ -6,12 +6,12 @@ import {
     ApplicationPermissionError,
     requireApplicationPermission,
 } from "../../../services/authorization/application-permission.service";
-import { CONTENT_PERMISSIONS } from "../../../constants/content-permissions";
 
 import {
     ContentModelLifecycleError,
     manageContentModelLifecycle,
 } from "../../services/content-model/manage-content-model-lifecycle.service";
+import { CONTENT_PERMISSIONS } from "../../../permissions";
 
 const lifecycle = new Hono();
 

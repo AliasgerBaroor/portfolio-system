@@ -3,6 +3,8 @@ import { verifyPassword } from "../../lib/bcrypt";
 import { signAccessToken } from "../../lib/jwt";
 
 import { createSession } from "./session.service";
+import { AuthError } from "../../lib/auth-error";
+import { ensureDefaultWorkspace } from "../workspace/workspace.service";
 
 export async function loginUser(
     email: string,
@@ -15,11 +17,11 @@ export async function loginUser(
     });
 
     if (!user) {
-        throw new Error("Invalid email or password.");
+        throw new AuthError("Invalid email or password.", 401);
     }
 
-    if (!user.isActive) {
-        throw new Error("Account disabled.");
+    if (!user.isActive || user.deletedAt) {
+        throw new AuthError("Account disabled.", 401);
     }
 
     const validPassword = await verifyPassword(
@@ -28,9 +30,19 @@ export async function loginUser(
     );
 
     if (!validPassword) {
-        throw new Error("Invalid email or password.");
+        throw new AuthError("Invalid email or password.", 401);
     }
 
+    if (!user.emailVerifiedAt) {
+        throw new AuthError(
+            "Please verify your email address before logging in.",
+            403
+        );
+    }
+
+    await ensureDefaultWorkspace(user.id);
+
+    
     const { session, refreshToken } =
         await createSession(user.id);
 

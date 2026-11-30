@@ -1,6 +1,6 @@
 import { MembershipStatus } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
-import { WORKSPACE_PERMISSIONS } from "../../constants/workspace-permissions";
+import { WORKSPACE_PERMISSIONS } from "../../permissions";
 import { requireWorkspacePermission } from "../authorization/workspace-permission.service";
 
 export async function listWorkspaceMembers(

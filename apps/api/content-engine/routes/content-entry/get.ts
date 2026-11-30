@@ -8,13 +8,17 @@ import {
     ContentEntryRetrievalError,
 } from "../../services/content-entry/get-content-entry.service";
 
+import {
+    APPLICATION_CREDENTIAL_SCOPES,
+} from "../../../permissions/application-credential.permissions";
+
 const get = new Hono();
 
 get.get(
     "/applications/:applicationId/environments/:environmentId/content-models/:modelId/entries/:entryId",
     applicationCredentialMiddleware,
     requireApplicationEnvironment(),
-    requireApplicationCredentialScope("content.read"),
+    requireApplicationCredentialScope(APPLICATION_CREDENTIAL_SCOPES.CONTENT_ENTRIES_READ),
     async (c) => {
         const {
             applicationId,

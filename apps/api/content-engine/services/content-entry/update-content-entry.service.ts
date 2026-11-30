@@ -8,6 +8,7 @@ import {
 
 import { prisma } from "../../../lib/prisma";
 import { hashToken } from "../../../lib/hash";
+import type { PrismaClient } from "@prisma/client";
 
 import {
     validateContentEntryData,
@@ -157,8 +158,9 @@ export async function updateContentEntry(
     modelId: string,
     entryId: string,
     input: UpdateContentEntryInput,
+    db: PrismaClient = prisma,
 ) {
-    return prisma.$transaction(
+    return db.$transaction(
         async (tx) => {
             const application = await tx.application.findFirst({
                 where: {
@@ -248,6 +250,7 @@ export async function updateContentEntry(
                         select: {
                             id: true,
                             snapshot: true,
+                            status: true,
                         },
                     },
                     publishedVersion: {
@@ -360,20 +363,33 @@ export async function updateContentEntry(
             const nextVersion = (latestVersion._max.version ?? 0) + 1;
 
             if (entry.currentDraftVersion) {
-                const superseded = await tx.contentVersion.updateMany({
-                    where: {
-                        id: entry.currentDraftVersion.id,
-                        entryId,
-                        status: ContentVersionStatus.DRAFT,
-                    },
-                    data: {
-                        status: ContentVersionStatus.SUPERSEDED,
-                    },
-                });
+                if (
+                    entry.currentDraftVersion.status ===
+                    ContentVersionStatus.DRAFT
+                ) {
+                    const superseded = await tx.contentVersion.updateMany({
+                        where: {
+                            id: entry.currentDraftVersion.id,
+                            entryId,
+                            status: ContentVersionStatus.DRAFT,
+                        },
+                        data: {
+                            status: ContentVersionStatus.SUPERSEDED,
+                        },
+                    });
 
-                if (superseded.count !== 1) {
+                    if (superseded.count !== 1) {
+                        throw new ContentEntryUpdateError(
+                            "The current draft changed. Please retry the update.",
+                            409,
+                        );
+                    }
+                } else if (
+                    entry.currentDraftVersion.status !==
+                    ContentVersionStatus.PUBLISHED
+                ) {
                     throw new ContentEntryUpdateError(
-                        "The current draft changed. Please retry the update.",
+                        "The current version cannot be updated. Please retry.",
                         409,
                     );
                 }

@@ -1,109 +1,44 @@
 "use client";
+import WorkspaceSidebar from "@/components/workspace/workspace-sidebar";
+import { useWorkspace } from "@/contexts/workspace-context";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
-import { useState } from "react";
+  export default function DashboardPage() {
+    const router = useRouter();
 
-import CollectionsPanel from "@/components/dashboard/CMS-layout/CollectionsPanel";
-import ItemPanel from "@/components/dashboard/CMS-layout/ItemPanel";
-import ContentPanel from "@/components/dashboard/CMS-layout/ContentPanel";
-import { Frame } from "@workspace/ui/components/frame";
-import { CmsItem } from "@/components/dashboard/CMS-layout/items/types";
-import { PlusIcon } from "@/icons";
-import { Typography } from "@workspace/ui/components/typography/typography";
-import ContentControlPanel from "@/components/dashboard/CMS-layout/ContentControlPanel";
+    const {
+      activeWorkspaceId,
+      loading,
+      error,
+      workspaces,
+    } = useWorkspace();
 
-export default function DashboardPage() {
-  const [activeCollectionId, setActiveCollectionId] =
-    useState<string | null>(null);
+    useEffect(() => {
+      if (loading || error) return;
 
-  const [activeItemId, setActiveItemId] =
-    useState<string | null>(null);
-
-  const [activeSectionId, setActiveSectionId] =
-    useState<string | null>(null);
-
-  const [collectionsRefreshKey, setCollectionsRefreshKey] =
-    useState(0);
-
-  const [itemsRefreshKey, setItemsRefreshKey] = useState(0);
-
-  const [activeItem, setActiveItem] = useState<CmsItem | null>(null);
-
-  const [sectionCreateRequestKey, setSectionCreateRequestKey] =
-    useState(0);
-
-  function handleItemChange(item: CmsItem | null) {
-    setActiveItem(item);
-    setActiveItemId(item?.id ?? null);
-    setActiveSectionId(null);
-  }
-
-
-  function handleItemDeleted(itemId: string) {
-    if (activeItemId === itemId) {
-      setActiveItem(null);
-      setActiveItemId(null);
-      setActiveSectionId(null);
-    }
-
-    setItemsRefreshKey((current) => current + 1);
-    setCollectionsRefreshKey((current) => current + 1);
-  }
-  function handleItemCreated() {
-    setCollectionsRefreshKey(
-      (current) => current + 1,
-    );
-  }
-
-  function handleItemUpdated(updatedItem: CmsItem) {
-    setActiveItem(updatedItem);
-    setActiveItemId(updatedItem.id);
-  }
-
+      if (activeWorkspaceId) {
+        router.replace(`/workspaces/${activeWorkspaceId}`);
+      } else if (workspaces.length === 0) {
+        router.replace("/workspaces/create");
+      }
+    }, [activeWorkspaceId, loading, error, workspaces, router]);
   return (
-    <Frame
-      className="
-        grid
-        h-full
-        min-h-0
-        w-full
-        grid-cols-[220px_220px_minmax(0,1fr)]
-        overflow-hidden
-      "
-      radius="sm"
-    >
-      <CollectionsPanel
-        activeCollectionId={activeCollectionId}
-        onCollectionChange={setActiveCollectionId}
-        refreshKey={collectionsRefreshKey}
-      />
+    <div className="flex h-full min-h-0 w-full overflow-hidden">
+      {/* Sidebar */}
+   <WorkspaceSidebar />
 
-      <ItemPanel
-        collectionId={activeCollectionId}
-        activeItemId={activeItemId}
-        activeItem={activeItem}
-        onItemChange={handleItemChange}
-        onItemCreated={handleItemCreated}
-        refreshKey={itemsRefreshKey}
-      />
-      <div className="flex flex-col">
-        <ContentControlPanel
-          title={activeItem?.title}
-        />
+      {/* Main content */}
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F3EEE2] p-8">
+        <h1 className="text-2xl font-semibold text-[#221E15]">
+          Dashboard
+        </h1>
 
-        <ContentPanel
-          itemId={activeItemId}
-          item={activeItem}
-          activeSectionId={activeSectionId}
-          onSectionChange={setActiveSectionId}
-          onItemDeleted={handleItemDeleted}
-          onItemUpdated={handleItemUpdated}
-          sectionCreateRequestKey={sectionCreateRequestKey}
-          canAddSection={Boolean(activeItemId)}
-          onAddSection={() =>
-            setSectionCreateRequestKey((current) => current + 1)
-          }
-        />
-      </div>
-    </Frame>
+        <p className="mt-2 text-sm text-[#221E15]/65">
+          Your workspace is ready. Content management will be available
+          through the Content Engine.
+        </p>
+      </main>
+    </div>
   );
 }

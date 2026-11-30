@@ -68,29 +68,6 @@ enum UserRole {
   USER
 }
 
-enum Visibility {
-  PUBLIC
-  PRIVATE
-  PASSWORD
-  UNLISTED
-}
-
-enum SectionType {
-  HERO
-  PROJECTS
-  ABOUT
-  EXPERIENCE
-  CONTACT
-  CUSTOM
-}
-
-enum AccessRequestStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  CANCELLED
-}
-
 model Session {
   id String @id @default(cuid())
 
@@ -99,7 +76,8 @@ model Session {
 
   refreshTokenHash String @unique
 
-  expiresAt DateTime
+  expiresAt         DateTime
+  absoluteExpiresAt DateTime
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -107,571 +85,6 @@ model Session {
   lastSeenAt DateTime?
 
   @@index([userId])
-}
-
-model ProjectOverview {
-  id String @id @default(cuid())
-
-  projectId String  @unique
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  logo String?
-
-  category String? // Travel
-
-  shortDescription String?
-
-  collaborators String?
-
-  scope String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model ProjectGalleryImage {
-  id String @id @default(cuid())
-
-  projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  imageUrl String
-
-  alt String?
-
-  sortOrder Int @default(0)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([projectId])
-  @@index([projectId, sortOrder])
-}
-
-model Project {
-  id String @id @default(cuid())
-
-  portfolioId String
-  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-
-  title String
-  slug  String @unique
-
-  summary    String?
-  content    String?
-  coverImage String?
-
-  visibility Visibility @default(PUBLIC)
-
-  sortOrder Int @default(0)
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  isPublished Boolean @default(false)
-  isArchived  Boolean @default(false)
-
-  accessRules ProjectClientAccess[]
-
-  details       ProjectOverview?
-  galleryImages ProjectGalleryImage[]
-
-  tags                ProjectTagAssignment[]
-  portfolioCategories ProjectPortfolioCategory[]
-
-  @@index([portfolioId])
-  @@index([visibility])
-}
-
-// TODO
-//ProjectMetric
-//ProjectTechnology
-
-model PortfolioClientAccess {
-  accessKeyId String
-  portfolioId String
-
-  accessKey ClientAccessKey @relation(fields: [accessKeyId], references: [id], onDelete: Cascade)
-
-  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-
-  @@id([accessKeyId, portfolioId])
-  @@index([portfolioId])
-  @@index([accessKeyId])
-}
-
-model ProjectClientAccess {
-  accessKeyId String
-  projectId   String
-
-  accessKey ClientAccessKey @relation(fields: [accessKeyId], references: [id], onDelete: Cascade)
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  @@id([accessKeyId, projectId])
-  @@index([projectId])
-  @@index([accessKeyId])
-}
-
-model Client {
-  id String @id @default(cuid())
-
-  ownerId String
-  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-
-  name    String
-  company String?
-  email   String?
-
-  isActive Boolean @default(true)
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  accessKeys ClientAccessKey[]
-
-  accessRequests      ClientAccessRequest[]
-  portfolioCategories ClientPortfolioCategory[]
-
-  @@index([ownerId])
-  @@index([email])
-}
-
-/// Password-protected access for clients.
-model ClientAccessKey {
-  id String @id @default(cuid())
-
-  ownerId String
-  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-
-  clientId String
-  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
-
-  name String
-
-  passwordHash      String
-  encryptedPassword String
-
-  credentialId String @unique
-
-  expiresAt  DateTime
-  lastSeenAt DateTime?
-
-  maxUses     Int?
-  deviceLimit Int  @default(1)
-  usedCount   Int  @default(0)
-
-  isActive Boolean @default(true)
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  sessions ClientAccessSession[]
-
-  portfolios PortfolioClientAccess[]
-  projects   ProjectClientAccess[]
-
-  lastUsedAt DateTime?
-  logs       ClientAccessLog[]
-
-  @@index([ownerId])
-  @@index([clientId])
-}
-
-model ClientAccessSession {
-  id String @id @default(cuid())
-
-  accessKeyId String
-  accessKey   ClientAccessKey @relation(fields: [accessKeyId], references: [id], onDelete: Cascade)
-
-  sessionTokenHash String @unique
-
-  fingerprint String
-
-  ip String?
-
-  createdAt DateTime @default(now())
-
-  expiresAt DateTime
-
-  userAgent String?
-
-  deviceName String?
-
-  @@unique([accessKeyId, fingerprint])
-  @@index([accessKeyId])
-}
-
-model ClientAccessRequest {
-  id String @id @default(cuid())
-
-  portfolioId String
-  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-
-  clientId String?
-  client   Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
-
-  name    String
-  email   String
-  company String?
-
-  message String?
-
-  status AccessRequestStatus @default(PENDING)
-
-  reviewedAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-
-  @@index([portfolioId])
-  @@index([clientId])
-  @@index([status])
-  @@index([createdAt])
-}
-
-model Portfolio {
-  id String @id @default(cuid())
-
-  ownerId String
-  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-
-  title String
-
-  slug String @unique
-
-  visibility  Visibility @default(PUBLIC)
-  isPublished Boolean    @default(false)
-  isArchived  Boolean    @default(false)
-
-  createdAt DateTime  @default(now())
-  deletedAt DateTime?
-
-  projects Project[]
-
-  accessRules PortfolioClientAccess[]
-
-  sections PortfolioSection[]
-
-  accessRequests ClientAccessRequest[]
-  categories     PortfolioCategory[]
-
-  updatedAt DateTime @updatedAt
-
-  theme String?
-
-  customDomain String? @unique
-
-  favicon String?
-
-  seoTitle String?
-
-  seoDescription String?
-
-  // ============================================================
-  // NEW CMS
-  // ============================================================
-
-  cmsCollections CmsCollection[]
-  // ============================================================
-  // CLOSE NEW CMS
-  // ============================================================
-
-  @@index([ownerId])
-  @@index([slug])
-}
-
-model PortfolioSection {
-  id String @id @default(cuid())
-
-  portfolioId String
-  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-
-  type SectionType
-
-  title String
-  slug  String
-
-  sortOrder Int @default(0)
-
-  isVisible Boolean @default(true)
-
-  isLandingVisible Boolean @default(false)
-
-  blocks PortfolioContentBlock[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([portfolioId, slug])
-  @@index([portfolioId])
-  @@index([portfolioId, sortOrder])
-}
-
-enum ContentBlockType {
-  TEXT
-  RICH_TEXT
-  BULLET_LIST
-  QUOTE
-  IMAGE
-  VIDEO
-}
-
-model PortfolioContentBlock {
-  id String @id @default(cuid())
-
-  sectionId String
-  section   PortfolioSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-
-  type ContentBlockType
-
-  title   String?
-  content Json?
-
-  sortOrder Int @default(0)
-
-  isVisible Boolean @default(true)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([sectionId])
-  @@index([sectionId, sortOrder])
-}
-
-model PortfolioCategory {
-  id String @id @default(cuid())
-
-  portfolioId String
-  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-
-  name String
-  slug String
-
-  sortOrder Int @default(0)
-
-  clients  ClientPortfolioCategory[]
-  projects ProjectPortfolioCategory[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([portfolioId, slug])
-  @@index([portfolioId])
-}
-
-model ClientPortfolioCategory {
-  clientId   String
-  categoryId String
-
-  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
-
-  category PortfolioCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-
-  @@id([clientId, categoryId])
-  @@index([categoryId])
-}
-
-model ProjectPortfolioCategory {
-  projectId  String
-  categoryId String
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  category PortfolioCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-
-  @@id([projectId, categoryId])
-  @@index([categoryId])
-}
-
-model ClientAccessLog {
-  id String @id @default(cuid())
-
-  accessKeyId String
-  accessKey   ClientAccessKey @relation(fields: [accessKeyId], references: [id], onDelete: Cascade)
-
-  ip String?
-
-  fingerprint String?
-
-  userAgent String?
-
-  success Boolean
-
-  country String?
-
-  city String?
-
-  browser String?
-
-  os String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([accessKeyId])
-  @@index([createdAt])
-}
-
-model ProjectTag {
-  id   String @id @default(cuid())
-  name String
-  slug String @unique
-
-  projects ProjectTagAssignment[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model ProjectTagAssignment {
-  projectId String
-  tagId     String
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  tag ProjectTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([projectId, tagId])
-  @@index([tagId])
-}
-
-// ============================================================
-// NEW CMS — CURRENT
-// ============================================================
-//
-// Scalable hierarchy:
-//
-// Portfolio
-//   └── CmsCollection
-//         └── CmsItem
-//               └── CmsSection
-//                     └── CmsBlock
-//
-// Collection = content type/group
-// Item       = individual entry
-// Section    = structural group inside an item
-// Block      = actual content
-//
-// ============================================================
-
-model CmsCollection {
-  id String @id @default(cuid())
-
-  portfolioId String
-  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-
-  name        String
-  slug        String
-  description String?
-
-  // System collections are created automatically by the platform
-  // and cannot be deleted through normal CMS operations.
-  isSystem Boolean @default(false)
-
-  isEnabled Boolean @default(true)
-  sortOrder Int     @default(0)
-
-  items CmsItem[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([portfolioId, slug])
-  @@index([portfolioId])
-  @@index([portfolioId, sortOrder])
-}
-
-model CmsItem {
-  id String @id @default(cuid())
-
-  collectionId String
-  collection   CmsCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-
-  title String
-  slug  String
-
-  description String?
-
-  // Flexible item-level metadata/content.
-  data Json?
-
-  isPublished Boolean @default(false)
-  isVisible   Boolean @default(true)
-
-  sortOrder Int @default(0)
-
-  sections CmsSection[]
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  @@unique([collectionId, slug])
-  @@index([collectionId])
-  @@index([collectionId, sortOrder])
-  @@index([collectionId, isPublished])
-}
-
-model CmsSection {
-  id String @id @default(cuid())
-
-  itemId String
-  item   CmsItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
-
-  title String
-  slug  String
-
-  // Flexible instead of the OLD fixed SectionType enum.
-  type String?
-
-  sortOrder Int @default(0)
-
-  isVisible Boolean @default(true)
-  isSystem  Boolean @default(false)
-
-  blocks CmsBlock[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([itemId, slug])
-  @@index([itemId])
-  @@index([itemId, sortOrder])
-}
-
-model CmsBlock {
-  id String @id @default(cuid())
-
-  sectionId String
-  section   CmsSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-
-  // Examples:
-  // text
-  // rich-text
-  // image
-  // video
-  // gallery
-  // button
-  // custom
-  type String
-
-  title String?
-
-  // Block-specific data.
-  content Json?
-
-  sortOrder Int @default(0)
-
-  isVisible Boolean @default(true)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([sectionId])
-  @@index([sectionId, sortOrder])
 }
 
 // ============================================================
@@ -701,10 +114,7 @@ model User {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  portfolios      Portfolio[]
   sessions        Session[]
-  clients         Client[]
-  accessKeys      ClientAccessKey[]
   ownedWorkspaces Workspace[]       @relation("WorkspaceOwner")
 
   workspaceMemberships          WorkspaceMember[]         @relation("WorkspaceMemberUser")
@@ -718,9 +128,30 @@ model User {
   createdContentModelVersions   ContentModelVersion[]
   contentEntryAccessGrants      ContentEntryAccessGrant[]
 
+  emailVerifiedAt DateTime?
+  emailVerification EmailVerification?
+
   lastLoginAt DateTime?
 
   @@index([username])
+}
+
+model EmailVerification {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  lastSentAt DateTime @default(now())
+  consumedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
 }
 
 // ============================================================
@@ -767,7 +198,7 @@ model WorkspaceRole {
   description String?
 
   // Permission definitions, evaluated centrally by the API.
-  // Example: ["workspace.read", "content.read", "content.create"]
+  // Example: ["workspace.read", "content.entries.read", "content.entries.write"]
   permissions Json
 
   isSystem Boolean @default(false)
@@ -860,6 +291,7 @@ model Application {
   description String?
 
   type            ApplicationType
+  customType String?
   integrationMode ApplicationIntegrationMode @default(MANAGED)
   status          ApplicationStatus          @default(ACTIVE)
 
@@ -926,7 +358,7 @@ model ApplicationCredential {
   secretHash String @unique
 
   // Example scopes:
-  // ["content.read", "content.write", "assets.read"]
+  // ["content.entries.read", "content.entries.write", "assets.read"]
   scopes Json
 
   createdById String?
@@ -1391,6 +823,10 @@ model Asset {
   // Deletion recovery and worker coordination
   deletionLeaseToken     String?
   deletionLeaseExpiresAt DateTime?
+
+  // Upload recovery and worker coordination
+  uploadLeaseToken     String?
+  uploadLeaseExpiresAt DateTime?
 
   @@unique([storageProvider, storageBucket, storageKey])
   @@index([environmentId, status])

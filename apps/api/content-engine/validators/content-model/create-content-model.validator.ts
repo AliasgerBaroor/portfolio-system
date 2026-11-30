@@ -52,7 +52,8 @@ const fieldSchema: z.ZodType<any> = z.lazy(() =>
         ) {
             ctx.addIssue({
                 code: "custom",
-                message: "OBJECT fields cannot use isArray. Use ARRAY for array containers.",
+                message:
+                    "OBJECT fields cannot use isArray. Use ARRAY for array containers.",
                 path: ["isArray"],
             });
         }
@@ -63,7 +64,8 @@ const fieldSchema: z.ZodType<any> = z.lazy(() =>
         ) {
             ctx.addIssue({
                 code: "custom",
-                message: "ARRAY fields already represent arrays. Set isArray to false.",
+                message:
+                    "ARRAY fields already represent arrays. Set isArray to false.",
                 path: ["isArray"],
             });
         }
@@ -79,6 +81,36 @@ const fieldSchema: z.ZodType<any> = z.lazy(() =>
         }
     }),
 );
+
+function validateArrayUniqueFields(
+    fields: z.infer<typeof fieldSchema>[],
+    ctx: z.RefinementCtx,
+    path: (string | number)[] = ["fields"],
+    insideArray = false,
+): void {
+    fields.forEach((field, index) => {
+        const fieldPath = [...path, index];
+
+        if (
+            (insideArray || field.type === ContentFieldType.ARRAY) &&
+            field.isUnique
+        ) {
+            ctx.addIssue({
+                code: "custom",
+                message:
+                    "Unique fields cannot be defined inside ARRAY structures.",
+                path: [...fieldPath, "isUnique"],
+            });
+        }
+
+        validateArrayUniqueFields(
+            field.children,
+            ctx,
+            [...fieldPath, "children"],
+            insideArray || field.type === ContentFieldType.ARRAY,
+        );
+    });
+}
 
 export const CreateContentModelSchema = z.object({
     name: z.string().trim().min(2).max(100),
@@ -98,6 +130,8 @@ export const CreateContentModelSchema = z.object({
     fields: z.array(fieldSchema).min(1).max(100),
 }).superRefine((model, ctx) => {
     const keys = model.fields.map((field) => field.key);
+
+    validateArrayUniqueFields(model.fields, ctx);
 
     if (new Set(keys).size !== keys.length) {
         ctx.addIssue({

@@ -3,7 +3,10 @@ import { z } from "zod";
 
 import { authMiddleware } from "../../middleware/auth.middleware";
 import { WorkspacePermissionError } from "../../services/authorization/workspace-permission.service";
-import { createWorkspaceInvitation } from "../../services/workspace/create-workspace-invitation.service";
+import {
+    createWorkspaceInvitation,
+    WorkspaceInvitationCreationError,
+} from "../../services/workspace/create-workspace-invitation.service";
 
 import {
     revokeWorkspaceInvitation,
@@ -66,34 +69,20 @@ invitations.post(
                 201,
             );
         } catch (error) {
-            if (error instanceof WorkspacePermissionError) {
+            if (error instanceof WorkspaceInvitationCreationError) {
                 return c.json(
                     { success: false, message: error.message },
                     error.statusCode,
                 );
             }
 
-            if (error instanceof Error) {
-                const knownErrors = [
-                    "Workspace not found.",
-                    "The selected role does not belong to this workspace.",
-                    "This user is already a workspace member.",
-                    "This user already has a workspace membership. Resolve that membership before inviting them.",
-                    "A pending invitation already exists for this email.",
-                ];
-
-                if (knownErrors.includes(error.message)) {
-                    return c.json(
-                        { success: false, message: error.message },
-                        409,
-                    );
-                }
-            }
-
             console.error("Create workspace invitation error:", error);
 
             return c.json(
-                { success: false, message: "Failed to create workspace invitation." },
+                {
+                    success: false,
+                    message: "Failed to create workspace invitation.",
+                },
                 500,
             );
         }

@@ -1,0 +1,31 @@
+.app-create-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px
+    }
+
+    .bread-crumbs {
+        display: flex;
+        gap: 4px;
+    }
+
+    .bread-crumb {
+        color: #757761;
+        font-size: 20px;
+    }
+
+    .bread-crumb.active {
+        font-weight: 600;
+    }
+
+    .app-create-header h1 {
+        font-size: 36px;
+        font-weight: 800;
+    }
+
+    .app-create-header p {
+        font-size: 20px;
+        color: #757761;
+    }

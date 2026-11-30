@@ -4,10 +4,7 @@ import { Hono } from "hono";
 import { authMiddleware } from "../../middleware/auth.middleware";
 
 import {
-    WorkspacePermissionError,
-} from "../../services/authorization/workspace-permission.service";
-
-import {
+    WorkspaceDeletionError,
     deleteWorkspace,
 } from "../../services/workspace/delete-workspace.service";
 
@@ -49,7 +46,7 @@ remove.delete("/:workspaceId", authMiddleware, async (c) => {
             workspace: result,
         });
     } catch (error) {
-        if (error instanceof WorkspacePermissionError) {
+        if (error instanceof WorkspaceDeletionError) {
             return c.json(
                 {
                     success: false,

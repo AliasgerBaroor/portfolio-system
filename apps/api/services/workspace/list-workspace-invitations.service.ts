@@ -19,22 +19,6 @@ export async function listWorkspaceInvitations(
         "workspace.members.invite",
     );
 
-    const now = new Date();
-
-    // Mark expired pending invitations before returning the list.
-    await prisma.workspaceInvitation.updateMany({
-        where: {
-            workspaceId,
-            status: InvitationStatus.PENDING,
-            expiresAt: {
-                lte: now,
-            },
-        },
-        data: {
-            status: InvitationStatus.EXPIRED,
-        },
-    });
-
     const invitations = await prisma.workspaceInvitation.findMany({
         where: {
             workspaceId,

@@ -9,7 +9,7 @@ import {
 
 import { CreateContentModelSchema } from "../../validators/content-model/create-content-model.validator";
 import { createContentModel } from "../../services/content-model/content-model.service";
-import { CONTENT_PERMISSIONS } from "../../../constants/content-permissions";
+import { CONTENT_PERMISSIONS } from "../../../permissions";
 
 const create = new Hono();
 

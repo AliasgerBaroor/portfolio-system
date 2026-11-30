@@ -1,6 +1,7 @@
 import { Hono } from "hono";
-import { getCookie, deleteCookie } from "hono/cookie";
+import { getCookie } from "hono/cookie";
 
+import { clearRefreshCookie } from "../../lib/cookies";
 import { logoutUser } from "../../services/auth/logout.service";
 
 const logout = new Hono();
@@ -16,9 +17,7 @@ logout.post("/", async (c) => {
             await logoutUser(refreshToken);
         }
 
-        deleteCookie(c, "refresh_token", {
-            path: "/",
-        });
+        clearRefreshCookie(c);
 
         return c.json({
             success: true,

@@ -2,6 +2,7 @@
 import {
     MembershipStatus,
     WorkspaceStatus,
+    Prisma,
 } from "@prisma/client";
 
 import { prisma } from "../../lib/prisma";
@@ -35,8 +36,9 @@ export async function requireWorkspacePermission(
     userId: string,
     workspaceId: string,
     requiredPermission: string,
+    db: Prisma.TransactionClient = prisma,
 ) {
-    const workspace = await prisma.workspace.findFirst({
+    const workspace = await db.workspace.findFirst({
         where: {
             id: workspaceId,
             status: WorkspaceStatus.ACTIVE,

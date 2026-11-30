@@ -2,8 +2,10 @@
 import { prisma } from "../../lib/prisma";
 import { hashToken } from "../../lib/hash";
 import { signAccessToken } from "../../lib/jwt";
+import { generateSessionTokens } from "../../lib/session";
 
-import { touchSession } from "./session.service";
+import { rotateSession } from "./session.service";
+import { AuthError } from "../../lib/auth-error";
 
 export async function refreshUserSession(
     refreshToken: string
@@ -20,29 +22,41 @@ export async function refreshUserSession(
     });
 
     if (!existingSession) {
-        throw new Error("Invalid refresh token.");
+        throw new AuthError("Invalid refresh token.", 401);
     }
 
-    if (existingSession.expiresAt < new Date()) {
-        await prisma.session.delete({
+    const now = new Date();
+
+    if (
+        existingSession.expiresAt <= now ||
+        existingSession.absoluteExpiresAt <= now
+    ) {
+        await prisma.session.deleteMany({
             where: {
                 id: existingSession.id,
+                refreshTokenHash,
             },
         });
 
-        throw new Error("Session expired.");
+        throw new AuthError("Session expired.", 401);
     }
 
     if (
         !existingSession.user.isActive ||
         existingSession.user.deletedAt
     ) {
-        throw new Error("Account disabled.");
+        throw new AuthError("Account disabled.", 401);
     }
 
-    await touchSession(
+    const {
+        refreshToken: newRefreshToken,
+        refreshTokenHash: newRefreshTokenHash,
+    } = generateSessionTokens();
+
+    await rotateSession(
         existingSession.id,
-        refreshTokenHash
+        refreshTokenHash,
+        newRefreshTokenHash
     );
 
     const accessToken = signAccessToken({
@@ -52,6 +66,7 @@ export async function refreshUserSession(
 
     return {
         accessToken,
+        refreshToken: newRefreshToken,
         sessionId: existingSession.id,
         user: {
             id: existingSession.user.id,

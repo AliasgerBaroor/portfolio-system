@@ -11,13 +11,17 @@ import {
     ContentEntryDeleteError,
 } from "../../services/content-entry/delete-content-entry.service";
 
+import {
+    APPLICATION_CREDENTIAL_SCOPES,
+} from "../../../permissions/application-credential.permissions";
+
 const remove = new Hono();
 
 remove.delete(
     "/applications/:applicationId/environments/:environmentId/content-models/:modelId/entries/:entryId",
     applicationCredentialMiddleware,
     requireApplicationEnvironment(),
-    requireApplicationCredentialScope("content.write"),
+    requireApplicationCredentialScope(APPLICATION_CREDENTIAL_SCOPES.CONTENT_ENTRIES_WRITE),
     async (c) => {
         const {
             applicationId,

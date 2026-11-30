@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma";
 import { generateSessionTokens } from "../../lib/session";
+import { AuthError } from "../../lib/auth-error";
 
 export async function createSession(
     userId: string
@@ -7,15 +8,28 @@ export async function createSession(
     const {
         refreshToken,
         refreshTokenHash,
-        expiresAt,
     } = generateSessionTokens();
+
+    const now = new Date();
+
+    const absoluteExpiresAt = new Date(
+        now.getTime() + 30 * 24 * 60 * 60 * 1000
+    );
+
+    const expiresAt = new Date(
+        Math.min(
+            now.getTime() + 7 * 24 * 60 * 60 * 1000,
+            absoluteExpiresAt.getTime()
+        )
+    );
 
     const session = await prisma.session.create({
         data: {
             userId,
             refreshTokenHash,
             expiresAt,
-            lastSeenAt: new Date(),
+            absoluteExpiresAt,
+            lastSeenAt: now,
         },
     });
 
@@ -25,36 +39,52 @@ export async function createSession(
     };
 }
 
-export async function touchSession(
+export async function rotateSession(
     sessionId: string,
-    expectedRefreshTokenHash: string
+    expectedRefreshTokenHash: string,
+    newRefreshTokenHash: string
 ) {
     const now = new Date();
+
+    const session = await prisma.session.findFirst({
+        where: {
+            id: sessionId,
+            refreshTokenHash: expectedRefreshTokenHash,
+            expiresAt: { gt: now },
+            absoluteExpiresAt: { gt: now },
+        },
+    });
+
+    if (!session) {
+        throw new AuthError("Invalid or expired refresh token.", 401);
+    }
+
+    const slidingExpiresAt = new Date(
+        now.getTime() + 7 * 24 * 60 * 60 * 1000
+    );
+
     const expiresAt = new Date(
-        now.getTime() + 30 * 24 * 60 * 60 * 1000
+        Math.min(
+            slidingExpiresAt.getTime(),
+            session.absoluteExpiresAt.getTime()
+        )
     );
 
     const result = await prisma.session.updateMany({
         where: {
             id: sessionId,
             refreshTokenHash: expectedRefreshTokenHash,
-            expiresAt: {
-                gt: now,
-            },
+            expiresAt: { gt: now },
+            absoluteExpiresAt: { gt: now },
         },
         data: {
+            refreshTokenHash: newRefreshTokenHash,
             expiresAt,
             lastSeenAt: now,
         },
-    });
+    }); 
 
     if (result.count !== 1) {
-        throw new Error("Invalid refresh token.");
+        throw new AuthError("Invalid or expired refresh token.", 401);
     }
-
-    return prisma.session.findUniqueOrThrow({
-        where: {
-            id: sessionId,
-        },
-    });
 }

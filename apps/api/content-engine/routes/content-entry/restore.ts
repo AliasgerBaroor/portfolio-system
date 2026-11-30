@@ -11,13 +11,18 @@ import {
     ContentEntryRestoreError,
 } from "../../services/content-entry/restore-content-entry.service";
 
+import {
+    APPLICATION_CREDENTIAL_SCOPES,
+} from "../../../permissions/application-credential.permissions";
+
 const restore = new Hono();
 
 restore.post(
     "/applications/:applicationId/environments/:environmentId/content-models/:modelId/entries/:entryId/restore",
     applicationCredentialMiddleware,
     requireApplicationEnvironment(),
-    requireApplicationCredentialScope("content.write"),
+    requireApplicationCredentialScope(APPLICATION_CREDENTIAL_SCOPES.CONTENT_ENTRIES_WRITE),
+    
     async (c) => {
         const {
             applicationId,

@@ -13,13 +13,17 @@ import {
 
 import { UpdateContentEntrySchema } from "../../validators/content-entry/update-content-entry.validator";
 
+import {
+    APPLICATION_CREDENTIAL_SCOPES,
+} from "../../../permissions/application-credential.permissions";
+
 const update = new Hono();
 
 update.patch(
     "/applications/:applicationId/environments/:environmentId/content-models/:modelId/entries/:entryId",
     applicationCredentialMiddleware,
     requireApplicationEnvironment(),
-    requireApplicationCredentialScope("content.write"),
+    requireApplicationCredentialScope(APPLICATION_CREDENTIAL_SCOPES.CONTENT_ENTRIES_WRITE),
     async (c) => {
         const {
             applicationId,

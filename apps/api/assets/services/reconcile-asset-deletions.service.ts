@@ -1,9 +1,10 @@
 
 import { randomUUID } from "node:crypto";
-import { AssetStatus } from "@prisma/client";
 
 import { prisma } from "../../lib/prisma";
 import { storageProvider } from "../storage/storage.factory";
+import { AssetStatus, type PrismaClient } from "@prisma/client";
+import type { StorageProvider } from "../storage/storage.interface";
 
 const DEFAULT_BATCH_SIZE = 20;
 const DELETION_LEASE_MS = 5 * 60 * 1000;
@@ -14,15 +15,21 @@ interface ReconcileAssetDeletionsInput {
 
 export async function reconcileAssetDeletions(
     input: ReconcileAssetDeletionsInput = {},
+    db: PrismaClient = prisma,
+    storage: StorageProvider = storageProvider,
 ) {
-    const batchSize = Math.max(
-        1,
-        Math.min(input.batchSize ?? DEFAULT_BATCH_SIZE, 100),
-    );
+    const requestedBatchSize = input.batchSize ?? DEFAULT_BATCH_SIZE;
+
+    const batchSize = Number.isFinite(requestedBatchSize)
+        ? Math.max(
+            1,
+            Math.min(Math.trunc(requestedBatchSize), 100),
+        )
+        : DEFAULT_BATCH_SIZE;
 
     const now = new Date();
 
-    const candidates = await prisma.asset.findMany({
+    const candidates = await db.asset.findMany({
         where: {
             status: AssetStatus.DELETING,
             deletedAt: null,
@@ -36,7 +43,10 @@ export async function reconcileAssetDeletions(
             id: true,
             storageKey: true,
         },
-        orderBy: { createdAt: "asc" },
+        orderBy: [
+            { createdAt: "asc" },
+            { id: "asc" },
+        ],
         take: batchSize,
     });
 
@@ -51,7 +61,7 @@ export async function reconcileAssetDeletions(
             Date.now() + DELETION_LEASE_MS,
         );
 
-        const claim = await prisma.asset.updateMany({
+        const claim = await db.asset.updateMany({
             where: {
                 id: asset.id,
                 status: AssetStatus.DELETING,
@@ -75,16 +85,19 @@ export async function reconcileAssetDeletions(
         claimed++;
 
         try {
-            await storageProvider.delete({
+            await storage.delete({
                 storageKey: asset.storageKey,
             });
 
-            const completion = await prisma.asset.updateMany({
+            const completion = await db.asset.updateMany({
                 where: {
                     id: asset.id,
                     status: AssetStatus.DELETING,
                     deletedAt: null,
                     deletionLeaseToken,
+                    deletionLeaseExpiresAt: {
+                        gt: new Date(),
+                    },
                 },
                 data: {
                     status: AssetStatus.DELETED,

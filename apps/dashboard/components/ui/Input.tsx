@@ -67,9 +67,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 <div
                     className={cn(
                         "flex w-full items-center",
-                        "rounded-[4px]",
-                        "border border-[#E9E8E8]",
-                        "bg-white"
+                        "rounded-pill",
+                        "border-2 border-[#e6e1d5]",
+                        "bg-[#f3eee2]",
+                        "py-1 px-1",
                     )}
                 >
                     {startAddon && (
@@ -106,7 +107,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                             id={inputId}
                             {...props}
                             className={cn(
-                                "h-[12px] w-full",
+                                "min-h-[20px] w-full",
                                 "border-0 bg-transparent",
                                 "p-0",
                                 "outline-none",
@@ -118,6 +119,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                                 "focus:ring-0",
                                 "disabled:cursor-not-allowed",
                                 "disabled:opacity-50",
+                                "text-[14px] leading-[20px]",
                                 inputClassName
                             )}
                         />

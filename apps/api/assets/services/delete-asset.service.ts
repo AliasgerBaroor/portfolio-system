@@ -1,10 +1,12 @@
 
-import { AssetStatus } from "@prisma/client";
+import { AssetStatus, type PrismaClient } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 
 import { prisma } from "../../lib/prisma";
 import { storageProvider } from "../storage/storage.factory";
+import type { StorageProvider } from "../storage/storage.interface";
+
 import { AssetNotFoundError } from "./get-asset.service";
-import { randomUUID } from "node:crypto";
 
 interface DeleteAssetInput {
     applicationId: string;
@@ -19,8 +21,12 @@ export class AssetDeletionError extends Error {
     }
 }
 
-export async function deleteAsset(input: DeleteAssetInput) {
-    const application = await prisma.application.findFirst({
+export async function deleteAsset(
+    input: DeleteAssetInput,
+    db: PrismaClient = prisma,
+    storage: StorageProvider = storageProvider,
+) {
+    const application = await db.application.findFirst({
         where: {
             id: input.applicationId,
             status: "ACTIVE",
@@ -33,7 +39,7 @@ export async function deleteAsset(input: DeleteAssetInput) {
         throw new AssetNotFoundError("Application not found or inactive.");
     }
 
-    const environment = await prisma.applicationEnvironment.findFirst({
+    const environment = await db.applicationEnvironment.findFirst({
         where: {
             id: input.environmentId,
             applicationId: input.applicationId,
@@ -47,7 +53,7 @@ export async function deleteAsset(input: DeleteAssetInput) {
         throw new AssetNotFoundError("Environment not found or inactive.");
     }
 
-    const asset = await prisma.asset.findFirst({
+    const asset = await db.asset.findFirst({
         where: {
             id: input.assetId,
             environmentId: input.environmentId,
@@ -65,10 +71,12 @@ export async function deleteAsset(input: DeleteAssetInput) {
     }
 
     const deletionLeaseToken = randomUUID();
-    const deletionLeaseExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    const deletionLeaseExpiresAt = new Date(
+        Date.now() + 5 * 60 * 1000,
+    );
 
     // Atomically claim a READY asset for deletion.
-    const claim = await prisma.asset.updateMany({
+    const claim = await db.asset.updateMany({
         where: {
             id: asset.id,
             status: AssetStatus.READY,
@@ -90,7 +98,7 @@ export async function deleteAsset(input: DeleteAssetInput) {
     // If storage deletion fails, leave the asset in DELETING.
     // A subsequent request can retry this operation.
     try {
-        await storageProvider.delete({
+        await storage.delete({
             storageKey: asset.storageKey,
         });
     } catch (error) {
@@ -104,11 +112,9 @@ export async function deleteAsset(input: DeleteAssetInput) {
         );
     }
 
-    // If this database update fails, the asset remains DELETING.
-    // A retry can safely attempt storage deletion again.
     // Only the current lease owner can complete deletion.
     try {
-        const completion = await prisma.asset.updateMany({
+        const completion = await db.asset.updateMany({
             where: {
                 id: asset.id,
                 status: AssetStatus.DELETING,
@@ -129,7 +135,7 @@ export async function deleteAsset(input: DeleteAssetInput) {
             );
         }
 
-        return await prisma.asset.findUniqueOrThrow({
+        return await db.asset.findUniqueOrThrow({
             where: { id: asset.id },
             select: {
                 id: true,

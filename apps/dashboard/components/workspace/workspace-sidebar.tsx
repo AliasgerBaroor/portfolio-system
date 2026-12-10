@@ -84,18 +84,12 @@ export default function WorkspaceSidebar() {
                 </div>
 
                 <Link
-                    href="/dashboard/settings"
+                    href={`/workspaces/${workspaceId}/settings`}
                     className="flex min-h-[52px] items-center px-6 py-3 text-base font-medium text-[#221E15] hover:bg-[#F3EEE2]"
                 >
                     Settings
                 </Link>
 
-                <Link
-                    href="/dashboard/danger-zone"
-                    className="flex min-h-[52px] items-center px-6 py-3 text-base font-medium text-[#F84F2E] hover:bg-[#FFF0EC]"
-                >
-                    Danger zone
-                </Link>
             </nav>
         </aside>
     );

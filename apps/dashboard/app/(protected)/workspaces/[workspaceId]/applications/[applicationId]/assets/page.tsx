@@ -13,6 +13,10 @@ import { Input } from "@workspace/ui/components/input";
 import { Button } from "@workspace/ui/components/button";
 
 import { useWorkspace } from "@/contexts/workspace-context";
+import UploadFilesDialog from "@/components/dialog/upload-files-dialog";
+
+import { AssetGrid } from "@/features/assets/components/asset-grid";
+import { AssetDetailsDialog } from "@/features/assets/components/asset-details-dialog";
 
 const assetTypeOptions = [
     { id: "image", label: "Images" },
@@ -40,7 +44,8 @@ function AssetsPage() {
     const [assetType, setAssetType] = useState("all");
     const [assetStatus, setAssetStatus] = useState("all");
     const [search, setSearch] = useState("");
-
+    const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+    
     const application = applications.find(
         (item) =>
             item.id === applicationId &&
@@ -54,10 +59,11 @@ function AssetsPage() {
         error,
         uploadAsset,
         uploading,
-    } = useAssetsPage({
-        applicationId,
-        environmentId,
-    });
+    } = useAssetsPage({ applicationId, environmentId });
+
+    const [selectedAsset, setSelectedAsset] = useState<
+        (typeof assets)[number] | null
+    >(null);
 
     const filteredAssets = useMemo(() => {
         return assets.filter((asset) => {
@@ -115,7 +121,7 @@ function AssetsPage() {
     }
 
     return (
-        <div className="min-w-0 p-6 flex flex-col gap-6">
+        <div className="min-w-0 flex flex-col gap-6">
             <PageHeader
                 breadcrumbs={[
                     {
@@ -140,7 +146,13 @@ function AssetsPage() {
                             value={environmentId}
                             onValueChange={setEnvironmentId}
                         />
-                        <Button size="sm">Upload files</Button>
+                        <Button
+                            size="sm"
+                            onClick={() => setUploadDialogOpen(true)}
+                            disabled={!environmentId}
+                        >
+                            Upload files
+                        </Button>
                     </>
                 }
             />
@@ -168,6 +180,35 @@ function AssetsPage() {
                 onFilesSelected={handleFilesSelected}
                 disabled={!environmentId || uploading}
             />
+
+            {error ? (
+                <div className="rounded-xl border-2 border-[#E84D37] bg-[#FCE7E3] p-5 text-sm text-[#E84D37]">
+                    Failed to load assets. Please try again.
+                </div>
+            ) : (
+                <AssetGrid
+                    assets={filteredAssets}
+                    loading={loading}
+                    onAssetClick={setSelectedAsset}
+                />
+            )}
+
+            {selectedAsset && (
+                <AssetDetailsDialog
+                    asset={selectedAsset}
+                    onClose={() => setSelectedAsset(null)}
+                />
+            )}
+
+            {uploadDialogOpen && environmentId && (
+                <UploadFilesDialog
+                    workspaceId={workspaceId}
+                    applicationId={applicationId}
+                    applicationName={application.name}
+                    environmentId={environmentId}
+                    onClose={() => setUploadDialogOpen(false)}
+                />
+            )}
         </div>
     );
 }

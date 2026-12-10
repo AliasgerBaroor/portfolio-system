@@ -1,8 +1,12 @@
 
 "use client";
 
+import { fileColourMap } from "@/constants/file-colour";
+import { SupportedFileType } from "@/types/constants";
 import { cn } from "@workspace/ui/lib/utils";
 import { useEffect, useState } from "react";
+import { getStatusStyles } from "../utils/get-status-styles";
+import { formatStatus } from "../utils/format-status";
 
 interface AssetCardProps {
     asset: {
@@ -17,48 +21,25 @@ interface AssetCardProps {
     onClick?: () => void;
 }
 
-const FILE_TYPES = {
-    image: {
-        label: "IMAGE",
-        color: "bg-[#8979EF]",
-    },
-    video: {
-        label: "VIDEO",
-        color: "bg-[#398DD0]",
-    },
-    audio: {
-        label: "AUDIO",
-        color: "bg-[#D5A34E]",
-    },
-    pdf: {
-        label: "PDF",
-        color: "bg-[#8D8C87]",
-    },
-    document: {
-        label: "DOCUMENT",
-        color: "bg-[#648F9C]",
-    },
-    default: {
-        label: "FILE",
-        color: "bg-[#8D8C87]",
-    },
-} as const;
+const mimeTypeMap: Record<string, SupportedFileType> = {
+    "image/png": "png",
+    "image/jpeg": "jpeg",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "application/pdf": "pdf",
+    "text/plain": "text",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+    "text/csv": "csv",
+};
 
 function getFileType(mimeType: string) {
-    if (mimeType.startsWith("image/")) return FILE_TYPES.image;
-    if (mimeType.startsWith("video/")) return FILE_TYPES.video;
-    if (mimeType.startsWith("audio/")) return FILE_TYPES.audio;
-    if (mimeType === "application/pdf") return FILE_TYPES.pdf;
+    const rawType = mimeTypeMap[mimeType] ?? "string";
 
-    if (
-        mimeType.includes("document") ||
-        mimeType.includes("word") ||
-        mimeType.includes("spreadsheet")
-    ) {
-        return FILE_TYPES.document;
-    }
-
-    return FILE_TYPES.default;
+    return {
+        label: rawType === "string" ? "FILE" : rawType.toUpperCase(),
+        color: fileColourMap[rawType],
+    };
 }
 
 function formatFileSize(bytes: number) {
@@ -74,26 +55,6 @@ function formatFileSize(bytes: number) {
     }
 
     return `${Number(size.toFixed(1))} ${units[unitIndex]}`;
-}
-
-function formatStatus(status: string) {
-    return status.toLowerCase().replaceAll("_", " ");
-}
-
-function getStatusStyles(status: string) {
-    switch (status) {
-        case "READY":
-            return "border-[#278A45] bg-[#E2F4E7] text-[#278A45]";
-
-        case "UPLOADING":
-            return "border-[#C78B20] bg-[#FFF1D1] text-[#9A650A]";
-
-        case "FAILED":
-            return "border-[#E84D37] bg-[#FCE7E3] text-[#E84D37]";
-
-        default:
-            return "border-[#77736C] bg-[#F0EFEC] text-[#77736C]";
-    }
 }
 
 export function AssetCard({
@@ -113,12 +74,27 @@ export function AssetCard({
         Boolean(previewUrl) &&
         !previewFailed;
 
+    const fileName = asset.originalFilename;
+
+    const extension = fileName.includes(".")
+        ? fileName.slice(fileName.lastIndexOf("."))
+        : "";
+
+    const nameWithoutExtension = extension
+        ? fileName.slice(0, -extension.length)
+        : fileName;
+
+    const displayName =
+        nameWithoutExtension.length > 20
+            ? `${nameWithoutExtension.slice(0, 20)}…`
+            : nameWithoutExtension;
+
     return (
         <button
             type="button"
             onClick={onClick}
             className={cn(
-                "group w-full overflow-hidden rounded-[26px]",
+                "group w-full overflow-hidden rounded-[24px]",
                 "border-[4px] border-[#221E15] bg-white text-left",
                 "shadow-[0_8px_0_#221E15]",
                 "transition-transform duration-150",
@@ -132,9 +108,9 @@ export function AssetCard({
             <div
                 className={cn(
                     "relative aspect-[1.4/1] w-full overflow-hidden",
-                    "flex items-center justify-center",
-                    fileType.color
+                    "flex items-center justify-center"
                 )}
+                style={{ backgroundColor: fileType.color }}
             >
                 {showImage ? (
                     <img
@@ -154,9 +130,9 @@ export function AssetCard({
             <div className="min-h-[112px] bg-white p-5">
                 <h3
                     className="line-clamp-2 min-h-12 break-words text-xl font-bold leading-snug text-[#221E15]"
-                    title={asset.originalFilename}
+                    title={displayName}
                 >
-                    {asset.originalFilename}
+                    {displayName}
                 </h3>
 
                 <div className="mt-2 flex items-center justify-between gap-2">

@@ -22,7 +22,7 @@ const frameVariants: Record<
 > = {
   default: "medium",
   active: "medium",
-  secondary: "low",
+  secondary: "medium",
   outline: "low",
   ghost: null,
   destructive: null,
@@ -66,14 +66,14 @@ const buttonVariants = cva(
           "shadow-[0_4px_0_0_#221E15]",
         ].join(" "),
 
-        // White low-strength button
+        // White button
         secondary: [
           "rounded-[100px]",
-          "border",
+          "border-2",
           "border-[#221E15]",
           "bg-white",
           "text-[#221E15]",
-          "shadow-[0_2px_0_0_#221E15]",
+          "shadow-[0_4px_0_0_#221E15]",
 
           "disabled:bg-muted",
           "disabled:text-muted-foreground",

@@ -96,6 +96,46 @@ async function createFieldTree(
     return createdFields;
 }
 
+export async function createContentModelInTransaction(
+    tx: Prisma.TransactionClient,
+    applicationId: string,
+    createdById: string,
+    input: CreateContentModelInput,
+) {
+    validateContentFieldHierarchy(input.fields);
+
+    const model = await tx.contentModel.create({
+        data: {
+            applicationId,
+            name: input.name,
+            slug: input.slug,
+            description: input.description ?? null,
+            schemaVersion: 1,
+        },
+    });
+
+    const fields = await createFieldTree(tx, model.id, input.fields);
+
+    const schema = buildContentModelSchema({
+        name: model.name,
+        slug: model.slug,
+        description: model.description,
+        fields,
+    });
+
+    const schemaVersion = await tx.contentModelVersion.create({
+        data: {
+            modelId: model.id,
+            version: 1,
+            schema,
+            createdById,
+            changeSummary: "Initial content model schema.",
+        },
+    });
+
+    return { ...model, fields, schemaVersion };
+}
+
 export async function createContentModel(
     applicationId: string,
     createdById: string,
@@ -142,5 +182,36 @@ export async function createContentModel(
             fields,
             schemaVersion,
         };
+    });
+}
+
+export async function listContentModels(applicationId: string) {
+    return prisma.contentModel.findMany({
+        where: {
+            applicationId,
+            deletedAt: null,
+        },
+        select: {
+            id: true,
+            applicationId: true,
+            name: true,
+            slug: true,
+            description: true,
+            status: true,
+            schemaVersion: true,
+            isSystem: true,
+            createdAt: true,
+            updatedAt: true,
+            _count: {
+                select: {
+                    fields: true,
+                    entries: true,
+                },
+            },
+        },
+        orderBy: [
+            { createdAt: "desc" },
+            { id: "desc" },
+        ],
     });
 }

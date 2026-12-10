@@ -59,6 +59,15 @@ export async function getAsset(
         select: {
             id: true,
             environmentId: true,
+
+            createdByUserId: true,
+            createdByUser: {
+                select: {
+                    id: true,
+                    name: true,
+                },
+            },
+
             originalFilename: true,
             mimeType: true,
             sizeBytes: true,

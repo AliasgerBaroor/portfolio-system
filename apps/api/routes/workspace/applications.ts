@@ -23,6 +23,11 @@ import {
     ApplicationEnvironmentNotFoundError,
 } from "../../services/application/list-application-environments.service";
 
+import {
+    archiveApplication,
+    ApplicationArchiveNotFoundError,
+} from "../../services/application/archive-application.service";
+
 import { ApplicationPermissionError } from "../../services/authorization/application-permission.service";
 
 import { CreateApplicationEnvironmentSchema } from "../../validators/application/create-application-environment.validator";
@@ -137,6 +142,57 @@ applications.post("/:workspaceId/applications", authMiddleware, async (c) => {
         );
     }
 });
+
+applications.post(
+    "/:workspaceId/applications/:applicationId/archive",
+    authMiddleware,
+    async (c) => {
+        try {
+            const user = c.get("user");
+            const { workspaceId, applicationId } = c.req.param();
+
+            if (!workspaceId || !applicationId) {
+                return c.json({
+                    success: false,
+                    message: "Workspace ID and application ID are required.",
+                }, 400);
+            }
+
+            const application = await archiveApplication(
+                user.id,
+                workspaceId,
+                applicationId,
+            );
+
+            return c.json({
+                success: true,
+                message: "Application archived successfully.",
+                application,
+            });
+        } catch (error) {
+            if (error instanceof WorkspacePermissionError) {
+                return c.json({
+                    success: false,
+                    message: error.message,
+                }, error.statusCode);
+            }
+
+            if (error instanceof ApplicationArchiveNotFoundError) {
+                return c.json({
+                    success: false,
+                    message: error.message,
+                }, 404);
+            }
+
+            console.error("Archive application error:", error);
+
+            return c.json({
+                success: false,
+                message: "Failed to archive application.",
+            }, 500);
+        }
+    },
+);
 
 applications.get("/:workspaceId/applications", authMiddleware, async (c) => {
     try {

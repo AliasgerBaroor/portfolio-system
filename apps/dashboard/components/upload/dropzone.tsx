@@ -32,6 +32,10 @@ export function Dropzone({
 
     return (
         <div
+            className={`@container ${disabled
+                    ? "cursor-not-allowed opacity-50"
+                    : "cursor-pointer"
+                }`}
             role="button"
             tabIndex={disabled ? -1 : 0}
             aria-disabled={disabled}
@@ -66,23 +70,21 @@ export function Dropzone({
             onDrop={(event) => {
                 event.preventDefault();
                 setIsDragging(false);
-
                 handleFiles(event.dataTransfer.files);
             }}
-            className={
-                disabled
-                    ? "cursor-not-allowed opacity-50"
-                    : "cursor-pointer"
-            }
         >
             <ContentPanel
                 title={title}
                 description={description}
-                className={
-                    isDragging
-                        ? "border-[#FFB801] bg-[#FFB801]/5"
-                        : undefined
-                }
+                compact
+                className={`
+        transition-colors
+        @min-[480px]:px-6
+        @min-[480px]:py-12
+        @min-[480px]:[&>h2]:text-xl
+        @min-[480px]:[&>div]:text-sm
+        ${isDragging ? "border-[#FFB801] bg-[#FFB801]/5" : ""}
+    `}
             />
 
             <input

@@ -20,3 +20,20 @@ export async function getApplications(
 
     return response.data.applications ?? [];
 }
+
+export async function archiveApplication(
+    workspaceId: string,
+    applicationId: string,
+) {
+    const response = await api.post(
+        `/workspaces/${workspaceId}/applications/${applicationId}/archive`,
+    );
+
+    if (!response.data.success) {
+        throw new Error(
+            response.data.message || "Failed to archive application.",
+        );
+    }
+
+    return response.data.application;
+}

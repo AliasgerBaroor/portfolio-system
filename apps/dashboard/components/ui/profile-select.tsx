@@ -12,16 +12,16 @@ import {
 import { SettingsIcon, LogOutIcon } from "lucide-react";
 
 import { useAuth } from "../../contexts/auth-context";
+import { getUserInitials } from "@/lib/get-user-intials";
 
 export function ProfileSelect() {
     const router = useRouter();
-    const { logout } = useAuth();
+    const { logout, user } = useAuth();
 
-    // Replace with authenticated user data from your auth context.
-    const user = {
-        name: "Aliasger Baroor",
-        email: "aliasger@example.com",
-        initials: "AB",
+    const displayUser = {
+        name: user?.fullName,
+        email: user?.email,
+        initials: getUserInitials(user?.fullName ?? ""),
     };
 
     async function handleLogout() {
@@ -38,7 +38,7 @@ export function ProfileSelect() {
             <SelectTrigger>
                 <span className="flex items-center gap-2">
                     <span className="rounded-[6px] py-[1px] px-1">
-                        {user.initials}
+                        {displayUser.initials} 
                     </span>
 
                 </span>
@@ -48,10 +48,10 @@ export function ProfileSelect() {
                 {/* Profile information */}
                 <div className="px-3 py-3">
                     <p className="text-sm font-semibold">
-                        {user.name}
+                        {displayUser.name}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                        {user.email}
+                        {displayUser.email}
                     </p>
                 </div>
 

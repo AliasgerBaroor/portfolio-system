@@ -3,6 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { requireWorkspacePermission } from "../authorization/workspace-permission.service";
 import type { CreateApplicationInput } from "../../validators/application/create-application.validator";
+import { initializeDefaultContentModels } from "../../content-engine/services/content-model/default-content-models.service";
+
 
 function createSlug(value: string): string {
     return value
@@ -93,6 +95,13 @@ export async function createApplication(
                 environments: true,
             },
         });
+
+        await initializeDefaultContentModels(
+            tx,
+            application.id,
+            input.type,
+            userId,
+        );
 
         return application;
     });

@@ -1,5 +1,6 @@
 
 import type { ReactNode } from "react";
+import { Button } from "./button";
 
 export type GridCardTone = "default" | "muted" | "success" | "warning";
 
@@ -143,18 +144,19 @@ export function GridCard({
                     {actions.length > 0 && (
                         <div className="ml-auto flex flex-wrap items-center gap-2">
                             {actions.map((action) => (
-                                <button
+                                <Button
                                     key={action.id}
-                                    type="button"
+                                    size="sm"
                                     disabled={action.disabled}
                                     onClick={action.onClick}
-                                    className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${actionStyles[
-                                        action.variant ?? "secondary"
-                                        ]
-                                        }`}
+                                    variant={
+                                        action.variant === "primary"
+                                            ? "default"
+                                            : "secondary"
+                                    }
                                 >
                                     {action.label}
-                                </button>
+                                </Button>
                             ))}
                         </div>
                     )}

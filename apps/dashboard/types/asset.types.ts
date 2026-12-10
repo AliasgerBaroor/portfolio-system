@@ -11,6 +11,13 @@ export type AssetCategory = "IMAGE" | "FILE";
 export interface Asset {
     id: string;
     environmentId: string;
+
+    createdByUserId: string | null;
+    createdByUser: {
+        id: string;
+        name: string;
+    } | null;
+
     originalFilename: string;
     mimeType: string;
     sizeBytes: number;

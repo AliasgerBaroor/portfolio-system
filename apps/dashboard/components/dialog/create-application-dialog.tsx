@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import api from "@/lib/api";
+import { useRouter } from "next/navigation";
 
 type ApplicationType =
     | "WEBSITE"
@@ -68,6 +69,8 @@ export default function CreateApplicationDialog({
     onClose,
     onCreated,
 }: CreateApplicationDialogProps) {
+    const router = useRouter();
+
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [type, setType] = useState<ApplicationType>("PORTFOLIO");
@@ -101,7 +104,7 @@ export default function CreateApplicationDialog({
         try {
             setSubmitting(true);
 
-            await api.post(
+            const { data } = await api.post(
                 `/workspaces/${workspaceId}/applications`,
                 {
                     name: name.trim(),
@@ -113,6 +116,7 @@ export default function CreateApplicationDialog({
 
             await onCreated();
             onClose();
+            router.push(`/workspaces/${workspaceId}/applications/${data.applicationId}`);
         } catch (err: any) {
             const response = err?.response?.data;
 

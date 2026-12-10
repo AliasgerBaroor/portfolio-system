@@ -64,7 +64,8 @@ export async function getAsset(
             createdByUser: {
                 select: {
                     id: true,
-                    name: true,
+                    fullName: true,
+                    displayName: true,
                 },
             },
 
